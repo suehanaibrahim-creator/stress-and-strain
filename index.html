@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Playbook: Solid Mechanics (Stress & Strain)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@300;400;600;750;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- MathJax for rendering LaTeX formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --bg-blueprint: #0a192f; /* Deep Navy Blue */
+            --grid-line: rgba(255, 255, 255, 0.05);
+            --text-main: #f4f6f8; /* White */
+            --accent-yellow: #FFD700; /* Gold */
+            --accent-orange: #B8860B; /* Dark Gold */
+            --card-bg: rgba(10, 35, 66, 0.85); /* Darker Blue for Cards */
+            --border-color: #1e3a8a; /* Royal Blue Border */
+            
+            /* Neumorphism Colors (Dark Mode Default) */
+            --neu-bg: #0a192f;
+            --neu-shadow-dark: #050d1a;
+            --neu-shadow-light: #0f2544;
+        }
+
+        .light-mode {
+            --bg-blueprint: #ffffff; /* White Background */
+            --grid-line: rgba(10, 25, 47, 0.08);
+            --text-main: #0a192f; /* Navy Blue Text */
+            --accent-yellow: #B8860B; /* Dark Gold */
+            --accent-orange: #FFD700; /* Gold */
+            --card-bg: #f8fafc; /* Very Light Blue/White Cards */
+            --border-color: #93c5fd; /* Soft Blue Border */
+
+            /* Neumorphism Colors (Light Mode) */
+            --neu-bg: #ffffff;
+            --neu-shadow-dark: #e2e8f0;
+            --neu-shadow-light: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-blueprint);
+            color: var(--text-main);
+            transition: background-color 0.5s ease, color 0.5s ease;
+            scroll-behavior: smooth;
+            background-image: 
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 30px 30px;
+            font-size: 17px;
+        }
+
+        h1, h2, h3, h4, .display-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .text-accent { color: var(--accent-yellow); }
+        .text-accent-orange { color: var(--accent-orange); }
+        .bg-accent { background-color: var(--accent-yellow); color: #000; }
+        .border-accent { border-color: var(--accent-yellow); }
+
+        .sticky-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+            background-color: rgba(10, 25, 47, 0.9);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .light-mode .sticky-nav {
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 5px;
+            position: fixed;
+            top: 0;
+            z-index: 150;
+        }
+        .progress-bar {
+            height: 5px;
+            background: var(--accent-yellow);
+            width: 0%;
+        }
+
+        .blueprint-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .blueprint-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-yellow);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .check-item { cursor: pointer; transition: all 0.2s; }
+        .check-item.done { text-decoration: line-through; opacity: 0.5; }
+
+        /* Loader Animation */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--accent-yellow);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+            height: 320px;
+            cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card:hover .flip-card-inner,
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .flip-card-front {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .flip-card-back {
+            background: rgba(10, 25, 47, 0.98);
+            border: 2px solid var(--accent-yellow);
+            transform: rotateY(180deg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        .light-mode .flip-card-back {
+            background: #ffffff;
+            border: 2px solid var(--accent-yellow);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .neumorphic {
+            background-color: var(--neu-bg);
+            box-shadow: 8px 8px 16px var(--neu-shadow-dark),
+                       -8px -8px 16px var(--neu-shadow-light);
+            border-radius: 1.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .light-mode .neumorphic {
+            border: 1px solid rgba(10, 25, 47, 0.1);
+        }
+
+        .neumorphic-btn {
+            background-color: var(--neu-bg);
+            box-shadow: 5px 5px 10px var(--neu-shadow-dark),
+                       -5px -5px 10px var(--neu-shadow-light);
+            border-radius: 0.75rem;
+            transition: all 0.2s ease-in-out;
+            color: var(--text-main);
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .neumorphic-btn:hover {
+            box-shadow: 7px 7px 14px var(--neu-shadow-dark),
+                       -7px -7px 14px var(--neu-shadow-light);
+            transform: translateY(-2px);
+        }
+        .neumorphic-btn:active, .neumorphic-btn.selected {
+            box-shadow: inset 5px 5px 10px var(--neu-shadow-dark),
+                       inset -5px -5px 10px var(--neu-shadow-light);
+            transform: translateY(1px);
+            color: var(--accent-yellow);
+            border: 1px solid var(--accent-yellow);
+        }
+
+        .toggle-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .toggle-content.is-open { grid-template-rows: 1fr; }
+        .toggle-inner { overflow: hidden; }
+
+        .sticky-note {
+            position: absolute;
+            width: 250px;
+            min-height: 250px;
+            box-shadow: 4px 4px 15px rgba(0,0,0,0.3);
+            border-radius: 4px 4px 12px 4px;
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+            transition: transform 0.1s;
+        }
+        .sticky-note-header {
+            height: 35px;
+            background: rgba(0,0,0,0.1);
+            cursor: grab;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+            border-radius: 4px 4px 0 0;
+        }
+        .sticky-note-content {
+            flex-grow: 1;
+            outline: none;
+            padding: 15px;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Inter', sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+            overflow-y: auto;
+        }
+
+        .chat-widget {
+            position: fixed;
+            bottom: 5.5rem;
+            right: 2rem;
+            width: 350px;
+            max-height: 500px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            z-index: 200;
+            transform: translateY(20px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+        .chat-widget.active {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow));
+            color: #000;
+            padding: 1rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-body {
+            padding: 1rem;
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 280px;
+        }
+        .chat-msg {
+            max-width: 85%;
+            padding: 0.85rem;
+            border-radius: 0.75rem;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+        .bot-msg {
+            background-color: var(--neu-bg);
+            color: var(--text-main);
+            border-bottom-left-radius: 0;
+            align-self: flex-start;
+            border: 1px solid var(--border-color);
+        }
+        .user-msg {
+            background-color: var(--accent-yellow);
+            color: #000;
+            border-bottom-right-radius: 0;
+            align-self: flex-end;
+        }
+        .chat-options {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+            background-color: rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .faq-btn {
+            background: transparent;
+            border: 1px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            padding: 0.65rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .faq-btn:hover { background: var(--accent-yellow); color: #000; }
+        
+        table.materials-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+        .materials-table th, .materials-table td {
+            border: 1px solid var(--border-color);
+            padding: 0.75rem;
+            text-align: left;
+        }
+        .materials-table th { background-color: rgba(255, 215, 0, 0.1); color: var(--accent-yellow); }
+
+        /* Formula Container Styling */
+        .math-block {
+            overflow-x: auto;
+            padding: 0.5rem 0;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Scroll Progress -->
+    <div class="progress-container"><div class="progress-bar" id="myBar"></div></div>
+
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-8 right-8 z-[200] flex flex-col gap-4">
+        <!-- Sticky Note FAB -->
+        <button onclick="spawnStickyNote()" class="p-4 rounded-full bg-pink-400 shadow-2xl hover:scale-110 transition-transform flex items-center justify-center animate-pulse" title="Add Sticky Note">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+        </button>
+        <!-- Chatbot FAB -->
+        <button onclick="toggleChat()" class="p-4 rounded-full bg-accent shadow-2xl hover:scale-110 transition-transform flex items-center justify-center" title="FAQ Help">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+        </button>
+        <!-- Theme FAB -->
+        <button onclick="toggleTheme()" class="p-4 rounded-full bg-[var(--card-bg)] border border-[var(--border-color)] shadow-2xl hover:scale-110 transition-transform flex items-center justify-center" title="Toggle Theme">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[var(--text-main)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 5a7 7 0 000 14 7 7 0 000-14z" /></svg>
+        </button>
+    </div>
+
+    <!-- FAQ Chatbot Widget -->
+    <div id="chatWidget" class="chat-widget">
+        <div class="chat-header">
+            <span class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" /></svg>
+                Mechanics Assistant
+            </span>
+            <button onclick="toggleChat()" class="text-black hover:opacity-70 focus:outline-none"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+        </div>
+        <div id="chatBody" class="chat-body text-base">
+            <div class="chat-msg bot-msg">Hello! I'm here to assist you with Unit 2: Hooke's Law and Young Modulus. Please select a question below.</div>
+        </div>
+        <div id="chatOptions" class="chat-options">
+            <button onclick="askFaq('q1')" class="faq-btn">What is the Elastic Limit?</button>
+            <button onclick="askFaq('q2')" class="faq-btn">What does Young's Modulus represent?</button>
+            <button onclick="askFaq('q3')" class="faq-btn">Why does strain have no units?</button>
+            <button onclick="askFaq('q4')" class="faq-btn">How do I convert diameter to area?</button>
+        </div>
+    </div>
+
+    <!-- Header / Hero -->
+    <header class="relative min-h-[90vh] flex flex-col justify-center items-center text-center px-6 border-b-4 border-[var(--accent-yellow)] overflow-hidden">
+        <div class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
+            <!-- Background engineering pattern graphic -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+        </div>
+        
+        <!-- TVETMARA Logo -->
+        <div class="mb-8 relative z-10 bg-white px-8 py-3 rounded-2xl shadow-[0_4px_20px_rgba(255,255,255,0.2)] inline-block">
+            <img src="https://iili.io/BhvdVzF.png" alt="Logo TVETMARA" class="h-12 md:h-16 object-contain" />
+        </div>
+        
+        <span class="text-accent uppercase tracking-[0.4em] text-sm font-bold mb-6 relative z-10">DCV30253 Solid Mechanics - Unit 2.0</span>
+        <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold mb-6 display-font tracking-tighter leading-tight relative z-10">
+            HOOKE'S LAW &<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600">YOUNG'S MODULUS</span>
+        </h1>
+        <p class="text-lg md:text-2xl font-light opacity-90 max-w-3xl mb-10 relative z-10">
+            Mastering elasticity and material deformation through practical problem-solving skills based on <span class="font-bold text-accent">Stress and Strain</span> principles.
+        </p>
+        <div class="flex gap-4 justify-center flex-wrap relative z-10">
+            <a href="#mitos-realiti" class="bg-transparent border border-accent-yellow text-accent px-6 py-3 rounded-full text-sm font-bold uppercase tracking-widest hover:bg-white/10 transition-colors">Start Diagnostic</a>
+            <a href="#interactive-lab" class="bg-accent text-black px-6 py-3 rounded-full text-sm font-bold uppercase tracking-widest hover:bg-white transition-colors">Deformation Lab</a>
+            <button onclick="downloadApp()" class="bg-white/10 border border-white/20 text-[var(--text-main)] px-6 py-3 rounded-full text-sm font-bold uppercase tracking-widest hover:bg-white/20 transition-colors flex items-center gap-2 backdrop-blur-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg> Save Offline
+            </button>
+        </div>
+        
+        <p class="text-xs md:text-sm text-[var(--text-main)] opacity-90 mt-8 max-w-2xl mx-auto relative z-10 font-light leading-relaxed border border-white/10 bg-black/40 p-4 rounded-xl backdrop-blur-sm">
+            <strong class="text-accent-yellow">📌 Note for Trainees:</strong> Use the pink button on the right to place sticky notes on this page. You can download this playbook as a standalone app to keep your notes.
+        </p>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="sticky-nav px-6 py-4 flex justify-between items-center transition-colors">
+        <div class="text-lg md:text-xl font-bold display-font tracking-widest uppercase">Unit 2 <span class="text-accent">Stress & Strain</span></div>
+        <div class="hidden lg:flex space-x-6 text-xs uppercase tracking-[0.2em] font-bold">
+            <a href="#mitos-realiti" class="hover:text-accent transition-colors">Myths & Realities</a>
+            <a href="#garis-panduan" class="hover:text-accent transition-colors">Core Concepts</a>
+            <a href="#6-elemen" class="hover:text-accent transition-colors">6 Steps</a>
+            <a href="#simulasi" class="hover:text-accent transition-colors">Simulations</a>
+            <a href="#audit" class="hover:text-accent transition-colors">Checklist</a>
+            <a href="#interactive-lab" class="text-accent hover:text-white transition-colors border-b border-accent">Lab</a>
+        </div>
+    </nav>
+
+    <!-- Mitos vs Realiti Section -->
+    <section id="mitos-realiti" class="py-20 px-6 max-w-6xl mx-auto relative">
+        <div class="text-center mb-16 reveal">
+            <span class="text-accent text-sm font-bold tracking-widest uppercase">Common Misconceptions</span>
+            <h2 class="text-3xl md:text-4xl font-bold display-font mt-2 mb-4">Myths vs Realities in Material Mechanics</h2>
+            <p class="opacity-80 font-light max-w-2xl mx-auto text-base">
+                Understanding how materials respond to applied loads requires clearing up common misunderstandings about stress, strain, and elasticity.
+            </p>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6 relative z-10">
+            <!-- Myth 1 -->
+            <div class="blueprint-card p-8 rounded-xl reveal flex flex-col h-full border-t-4 border-t-red-500">
+                <div class="text-red-500 font-bold uppercase tracking-wider text-xs mb-2">Myth #1</div>
+                <h3 class="text-xl font-bold mb-3 display-font">Materials Always Return to Shape</h3>
+                <p class="text-sm opacity-80 leading-relaxed font-light flex-grow mb-4">Many believe that once you remove a pulling force, the object will always shrink back to its exact original size.</p>
+                <div class="p-4 bg-black/20 rounded-lg border border-l-4 border-l-green-500 border-white/10">
+                    <strong class="text-accent text-sm block mb-1">Engineering Reality:</strong>
+                    <p class="text-xs opacity-90 leading-relaxed">This is only true if the stress is <em>below the elastic limit</em>. If the force applied exceeds this limit, the material suffers permanent deformation and will not return to its original shape.</p>
+                </div>
+            </div>
+            
+            <!-- Myth 2 -->
+            <div class="blueprint-card p-8 rounded-xl reveal flex flex-col h-full border-t-4 border-t-red-500" style="transition-delay: 0.1s;">
+                <div class="text-red-500 font-bold uppercase tracking-wider text-xs mb-2">Myth #2</div>
+                <h3 class="text-xl font-bold mb-3 display-font">Young's Modulus Changes With Force</h3>
+                <p class="text-sm opacity-80 leading-relaxed font-light flex-grow mb-4">It's a common assumption that applying a larger force to a steel wire will increase its Young's Modulus.</p>
+                <div class="p-4 bg-black/20 rounded-lg border border-l-4 border-l-green-500 border-white/10">
+                    <strong class="text-accent text-sm block mb-1">Engineering Reality:</strong>
+                    <p class="text-xs opacity-90 leading-relaxed">Young's Modulus ($E$) is a constant property of the material itself (e.g., Steel is always $200 \times 10^9 \text{ Pa}$). It determines how much force is needed to produce a unit deformation, regardless of the load applied.</p>
+                </div>
+            </div>
+
+            <!-- Myth 3 -->
+            <div class="blueprint-card p-8 rounded-xl reveal flex flex-col h-full border-t-4 border-t-red-500" style="transition-delay: 0.2s;">
+                <div class="text-red-500 font-bold uppercase tracking-wider text-xs mb-2">Myth #3</div>
+                <h3 class="text-xl font-bold mb-3 display-font">Strain is Measured in Meters</h3>
+                <p class="text-sm opacity-80 leading-relaxed font-light flex-grow mb-4">Because strain relates to how much a material stretches, students often assign it a unit of length like meters or millimeters.</p>
+                <div class="p-4 bg-black/20 rounded-lg border border-l-4 border-l-green-500 border-white/10">
+                    <strong class="text-accent text-sm block mb-1">Engineering Reality:</strong>
+                    <p class="text-xs opacity-90 leading-relaxed">Strain is completely dimensionless. It is calculated as extension divided by original length ($\varepsilon = \Delta L / L$). Since both are lengths, the units cancel out, leaving no unit.</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Interactive Quiz -->
+        <div class="mt-16 max-w-3xl mx-auto neumorphic p-8 md:p-12 reveal relative z-10">
+            <h3 class="text-lg md:text-xl font-bold text-accent mb-4 flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> 
+                Diagnostic Quiz: Material Comparison
+            </h3>
+            <p class="text-base leading-relaxed mb-6 font-medium">
+                "If a steel wire is replaced by an aluminium wire of the exact same dimensions under the exact same load, will the aluminium wire stretch more or less?"
+            </p>
+            <div class="flex flex-col md:flex-row gap-4">
+                <button onclick="handleQuiz('quiz1', false, 'Incorrect. Steel has a much higher Young\'s Modulus ($200 \times 10^9 \\text{ Pa}$) compared to Aluminium ($70 \times 10^9 \\text{ Pa}$). A higher modulus means the material is stiffer and resists deformation better.', this)" class="neumorphic-btn flex-1 py-4 px-6 font-bold text-sm">It will stretch LESS</button>
+                <button onclick="handleQuiz('quiz1', true, 'Correct! Aluminium has a lower Young\'s Modulus ($70 \times 10^9 \\text{ Pa}$) than steel ($200 \times 10^9 \\text{ Pa}$). Because it is less stiff, it requires less force to deform, meaning it will stretch MORE under the same load.', this)" class="neumorphic-btn flex-1 py-4 px-6 font-bold text-sm">It will stretch MORE</button>
+            </div>
+            <div id="quiz1-feedback" class="hidden mt-6 p-6 rounded-xl text-sm neumorphic-inset"><div id="quiz1-title"></div><div id="quiz1-desc" class="opacity-90 leading-relaxed font-light"></div></div>
+        </div>
+    </section>
+
+    <!-- Garis Panduan / Core Concepts Section -->
+    <section id="garis-panduan" class="py-20 px-6 border-t border-dashed border-gray-700 relative">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-16 reveal">
+                <span class="text-accent text-sm font-bold tracking-widest uppercase">Solid Mechanics Anatomy</span>
+                <h2 class="text-3xl md:text-4xl font-bold display-font mt-2 mb-4">Core Concepts & Formulas</h2>
+                <p class="opacity-80 font-light max-w-3xl mx-auto text-base">
+                    Master the fundamental equations governing how objects deform under tensile and compressive forces.
+                </p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-10 reveal">
+                <!-- Concept 1: Formulas -->
+                <div class="blueprint-card p-8 rounded-2xl shadow-xl flex flex-col h-full border-t-4 border-t-accent-orange">
+                    <h3 class="text-xl md:text-2xl font-bold mb-4 flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-full bg-accent-orange/20 text-accent-orange flex items-center justify-center text-lg font-bold">1</span>
+                        Hooke's Law & Equations
+                    </h3>
+                    <p class="text-sm font-light opacity-90 mb-6 leading-relaxed">
+                        For stresses below the elastic limit, materials exhibit elastic behavior where stress is directly proportional to strain.
+                    </p>
+                    
+                    <div class="space-y-4">
+                        <div class="p-4 bg-black/20 rounded-lg border-l-4 border-accent-orange">
+                            <h4 class="font-bold text-sm text-accent mb-1">Normal Stress ($\sigma$)</h4>
+                            <p class="text-xs opacity-80 leading-relaxed mb-1">The force experienced by the object per unit cross-sectional area.</p>
+                            <div class="text-lg text-white bg-black/30 p-2 rounded inline-block math-block">$$ \sigma = \frac{F}{A} $$</div>
+                            <span class="text-xs text-gray-400 block mt-1">Units: $N/m^2$ or Pa</span>
+                        </div>
+                        <div class="p-4 bg-black/20 rounded-lg border-l-4 border-accent-orange">
+                            <h4 class="font-bold text-sm text-accent mb-1">Normal Strain ($\varepsilon$)</h4>
+                            <p class="text-xs opacity-80 leading-relaxed mb-1">The relative change in size/shape (extension per unit original length).</p>
+                            <div class="text-lg text-white bg-black/30 p-2 rounded inline-block math-block">$$ \varepsilon = \frac{\Delta L}{L} $$</div>
+                            <span class="text-xs text-gray-400 block mt-1">Units: Dimensionless (no units)</span>
+                        </div>
+                        <div class="p-4 bg-black/20 rounded-lg border-l-4 border-accent-yellow">
+                            <h4 class="font-bold text-sm text-accent-yellow mb-1">Young's Modulus ($E$)</h4>
+                            <p class="text-xs opacity-80 leading-relaxed mb-1">A measure of force needed to produce a unit deformation within elastic limit.</p>
+                            <div class="text-lg text-white bg-black/30 p-2 rounded inline-block math-block">$$ E = \frac{\sigma}{\varepsilon} $$</div>
+                            <span class="text-xs text-gray-400 block mt-1">Units: $N/m^2$ or Pa</span>
+                        </div>
+                        <div class="p-4 bg-black/20 rounded-lg border-l-4 border-accent-yellow">
+                            <h4 class="font-bold text-sm text-accent-yellow mb-1">Total Deformation / Elongation ($\Delta L$)</h4>
+                            <p class="text-xs opacity-80 leading-relaxed mb-1">Derived from combining stress and strain equations.</p>
+                            <div class="text-lg text-white bg-black/30 p-2 rounded inline-block math-block">$$ \Delta L = \frac{F \cdot L}{A \cdot E} $$</div>
+                            <span class="text-xs text-gray-400 block mt-1">Units: Meters (m)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Concept 2: Table -->
+                <div class="blueprint-card p-8 rounded-2xl shadow-xl flex flex-col h-full border-t-4 border-t-accent-yellow">
+                    <h3 class="text-xl md:text-2xl font-bold mb-4 flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-full bg-accent/20 text-accent flex items-center justify-center text-lg font-bold">2</span>
+                        Table 2.1: Material Properties
+                    </h3>
+                    <p class="text-sm font-light opacity-90 mb-4 leading-relaxed">
+                        The value of Young's Modulus ($E$) depends solely on the material type. Use these constants for calculation if not explicitly given in the problem.
+                    </p>
+                    
+                    <table class="materials-table bg-black/20 rounded-lg overflow-hidden">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Elastic Modulus, $E$ ($Nm^{-2}$ or Pa)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Iron</td><td class="font-mono text-accent-yellow">$170 \times 10^9$</td></tr>
+                            <tr><td>Steel</td><td class="font-mono text-accent-yellow">$200 \times 10^9$</td></tr>
+                            <tr><td>Brass</td><td class="font-mono text-accent-yellow">$120 \times 10^9$</td></tr>
+                            <tr><td>Aluminium</td><td class="font-mono text-accent-yellow">$70 \times 10^9$</td></tr>
+                            <tr><td>Concrete</td><td class="font-mono text-accent-yellow">$20 \times 10^9$</td></tr>
+                            <tr><td>Brick</td><td class="font-mono text-accent-yellow">$14 \times 10^9$</td></tr>
+                            <tr><td>Marble</td><td class="font-mono text-accent-yellow">$50 \times 10^9$</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6 Elemen / 6 Steps Section -->
+    <section id="6-elemen" class="py-20 px-6 max-w-6xl mx-auto border-t border-dashed border-gray-600 mb-12 relative">
+        <div class="text-center mb-12 reveal">
+            <span class="text-accent text-sm font-bold tracking-widest uppercase">Methodology</span>
+            <h2 class="text-3xl md:text-5xl font-bold display-font mt-2">6 Steps to Solve Hooke's Law</h2>
+        </div>
+
+        <div class="bg-black/30 border-l-4 border-accent-yellow p-8 rounded-xl max-w-5xl mx-auto mb-12 reveal text-left shadow-lg">
+            <h3 class="font-bold text-xl mb-4 text-white">Systematic Problem Solving</h3>
+            <p class="text-sm md:text-base font-light opacity-90 leading-relaxed text-[var(--text-main)]">
+                Most students fail mechanics questions due to unit conversion errors, not formula errors. Follow this 6-step sequential process for every stress-strain problem to ensure flawless calculations.
+            </p>
+        </div>
+
+        <!-- Flip Cards Grid for 6 Steps -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 reveal relative z-10">
+            <!-- Step 1 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full border-2 border-accent-yellow flex items-center justify-center text-xl font-bold mb-4">1</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Extract Parameters</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-70 block">Step 1</span>
+                    </div>
+                    <div class="flip-card-back">
+                        <h4 class="font-bold text-sm mb-3 text-accent uppercase">Extract Parameters</h4>
+                        <p class="text-xs opacity-90 leading-relaxed text-left">Read the question and list down all given values: Length ($L$), Diameter ($d$), Force/Mass ($F$/$m$), and Extension ($\Delta L$).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full border-2 border-accent-yellow flex items-center justify-center text-xl font-bold mb-4">2</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Convert to SI Units</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-70 block">Step 2</span>
+                    </div>
+                    <div class="flip-card-back">
+                        <h4 class="font-bold text-sm mb-3 text-accent uppercase">Convert to SI Units</h4>
+                        <p class="text-xs opacity-90 leading-relaxed text-left">Convert all lengths from mm or cm into meters (m). If mass is given in kg, convert it to force ($F$ in Newtons) by multiplying by $9.81 m/s^2$.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full border-2 border-accent-yellow flex items-center justify-center text-xl font-bold mb-4">3</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Calculate Area</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-70 block">Step 3</span>
+                    </div>
+                    <div class="flip-card-back">
+                        <h4 class="font-bold text-sm mb-3 text-accent uppercase">Calculate Area</h4>
+                        <p class="text-xs opacity-90 leading-relaxed text-left">Divide diameter by 2 to get radius ($r$) in meters. Calculate Cross-sectional Area ($A$) using $A = \pi r^2$ or $A = \frac{\pi d^2}{4}$.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full border-2 border-accent-yellow flex items-center justify-center text-xl font-bold mb-4">4</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Calculate Stress</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-70 block">Step 4</span>
+                    </div>
+                    <div class="flip-card-back">
+                        <h4 class="font-bold text-sm mb-3 text-accent uppercase">Calculate Stress</h4>
+                        <p class="text-xs opacity-90 leading-relaxed text-left">Apply the stress formula: $\sigma = \frac{F}{A}$. Make sure your final answer is expressed in Pascal (Pa) or $N/m^2$.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full border-2 border-accent-yellow flex items-center justify-center text-xl font-bold mb-4">5</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Calculate Strain</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-70 block">Step 5</span>
+                    </div>
+                    <div class="flip-card-back">
+                        <h4 class="font-bold text-sm mb-3 text-accent uppercase">Calculate Strain</h4>
+                        <p class="text-xs opacity-90 leading-relaxed text-left">Apply the strain formula: $\varepsilon = \frac{\Delta L}{L}$. Ensure both lengths are in meters before dividing. The result has no units.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="w-14 h-14 rounded-full bg-accent text-black flex items-center justify-center text-xl font-bold mb-4">6</div>
+                        <h4 class="font-bold text-base mb-2 text-accent">Apply Hooke's Law</h4>
+                        <span class="text-[10px] uppercase tracking-widest opacity-90 text-white block">Step 6</span>
+                    </div>
+                    <div class="flip-card-back" style="background: var(--accent-orange); border-color: #fff;">
+                        <h4 class="font-bold text-sm mb-3 text-black uppercase">Apply Hooke's Law</h4>
+                        <p class="text-xs text-black font-semibold leading-relaxed text-left">Determine Young's Modulus using $E = \frac{\sigma}{\varepsilon}$, or rearrange the formula to find any missing variables like tension or extension.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulasi / Examples Section -->
+    <section id="simulasi" class="py-20 px-6 max-w-6xl mx-auto relative border-t border-dashed border-gray-600">
+        <div class="text-center mb-16 reveal">
+            <h2 class="text-3xl md:text-4xl font-bold display-font mb-4">Simulation & Example Walkthroughs</h2>
+            <p class="opacity-70 text-sm md:text-base max-w-2xl mx-auto">Explore step-by-step solutions for classical solid mechanics problems based on the unit module.</p>
+        </div>
+
+        <div class="space-y-6 max-w-5xl mx-auto">
+            <!-- Example 2.2 -->
+            <div class="blueprint-card rounded-xl reveal overflow-hidden">
+                <button class="w-full text-left p-6 flex justify-between items-center focus:outline-none hover:bg-black/10 transition-colors group" onclick="toggleSimulasi(this)">
+                    <div>
+                        <h3 class="text-lg md:text-xl font-bold display-font border-l-4 border-accent-yellow pl-4 group-hover:text-accent transition-colors">Example 2.2: Finding Young's Modulus</h3>
+                        <span class="text-xs font-light opacity-85 block mt-2 pl-5">Steel wire subjected to 80N force</span>
+                    </div>
+                    <div class="text-accent transform transition-transform duration-300 icon-arrow ml-4 shrink-0"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                </button>
+                <div class="toggle-content"><div class="toggle-inner"><div class="p-6 pt-0 border-t border-white/10 mt-2 text-sm text-gray-200">
+                    <p class="mb-4"><strong>Problem:</strong> A steel wire of diameter 0.4 mm and initial length 2.0 m is hung vertically. An 80 N weight is suspended from the lower end, extending the wire by 6.4 mm. Calculate the Young's modulus.</p>
+                    
+                    <div class="bg-black/40 p-5 rounded-lg mb-4 border border-white/5">
+                        <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 1: Extract & Convert Units</strong>
+                        <ul class="list-disc pl-5 opacity-90 space-y-1">
+                            <li>Force, $F = 80 \text{ N}$</li>
+                            <li>Length, $L = 2.0 \text{ m}$</li>
+                            <li>Diameter, $d = 0.4 \text{ mm} = 0.4 \times 10^{-3} \text{ m}$</li>
+                            <li>Extension, $\Delta L = 6.4 \text{ mm} = 6.4 \times 10^{-3} \text{ m}$</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-lg mb-4 border border-white/5">
+                        <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 2: Calculate Area ($A$)</strong>
+                        <p class="mb-2 opacity-90">Find radius: $r = \frac{d}{2} = \frac{0.4 \times 10^{-3}}{2} = 0.2 \times 10^{-3} \text{ m}$</p>
+                        <div class="math-block">$$ A = \pi r^2 $$</div>
+                        <div class="math-block">$$ A = \pi (0.2 \times 10^{-3})^2 $$</div>
+                        <div class="math-block">$$ A = 1.2566 \times 10^{-7} \text{ m}^2 $$</div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div class="bg-black/40 p-5 rounded-lg border border-white/5">
+                            <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 3: Calculate Stress ($\sigma$)</strong>
+                            <div class="math-block">$$ \sigma = \frac{F}{A} $$</div>
+                            <div class="math-block">$$ \sigma = \frac{80}{1.2566 \times 10^{-7}} $$</div>
+                            <div class="math-block">$$ \sigma = 636.6 \times 10^6 \text{ Pa} $$</div>
+                        </div>
+                        <div class="bg-black/40 p-5 rounded-lg border border-white/5">
+                            <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 4: Calculate Strain ($\varepsilon$)</strong>
+                            <div class="math-block">$$ \varepsilon = \frac{\Delta L}{L} $$</div>
+                            <div class="math-block">$$ \varepsilon = \frac{6.4 \times 10^{-3}}{2.0} $$</div>
+                            <div class="math-block">$$ \varepsilon = 3.2 \times 10^{-3} $$</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-lg border-l-4 border-green-500">
+                        <strong class="text-green-400 block mb-3 uppercase text-xs tracking-wider">Step 5: Calculate Young's Modulus ($E$)</strong>
+                        <div class="math-block">$$ E = \frac{\sigma}{\varepsilon} $$</div>
+                        <div class="math-block">$$ E = \frac{636.6 \times 10^6}{3.2 \times 10^{-3}} $$</div>
+                        <div class="math-block text-lg font-bold text-accent-yellow">$$ E = 198.9 \times 10^9 \text{ Pa} \approx 200 \text{ GPa} $$</div>
+                    </div>
+                </div></div></div>
+            </div>
+
+            <!-- Example 2.3 -->
+            <div class="blueprint-card rounded-xl reveal overflow-hidden">
+                <button class="w-full text-left p-6 flex justify-between items-center focus:outline-none hover:bg-black/10 transition-colors group" onclick="toggleSimulasi(this)">
+                    <div>
+                        <h3 class="text-lg md:text-xl font-bold display-font border-l-4 border-accent-yellow pl-4 group-hover:text-accent transition-colors">Example 2.3: Calculating Extension</h3>
+                        <span class="text-xs font-light opacity-85 block mt-2 pl-5">Aluminium wire suspending an 11kg mass</span>
+                    </div>
+                    <div class="text-accent transform transition-transform duration-300 icon-arrow ml-4 shrink-0"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                </button>
+                <div class="toggle-content"><div class="toggle-inner"><div class="p-6 pt-0 border-t border-white/10 mt-2 text-sm text-gray-200">
+                    <p class="mb-4"><strong>Problem:</strong> A mass of 11 kg is suspended by an Aluminium wire of length 2m and diameter 2mm. What is the extension produced? (Given $E_{\text{al}} = 70 \times 10^9 \text{ Pa}$)</p>
+                    
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <div class="bg-black/40 p-5 rounded-lg border border-white/5">
+                            <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">1. Parameters & Force</strong>
+                            <p class="opacity-90 mb-1">Mass to Force (Weight):</p>
+                            <div class="math-block">$$ F = mg = 11 \times 9.81 = 107.91 \text{ N} $$</div>
+                            <p class="opacity-90 mt-2">Length, $L = 2 \text{ m}$</p>
+                            <p class="opacity-90">Radius, $r = \frac{2\text{mm}}{2} = 1 \times 10^{-3} \text{ m}$</p>
+                        </div>
+                        <div class="bg-black/40 p-5 rounded-lg border border-white/5">
+                            <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">2. Area & Stress ($\sigma$)</strong>
+                            <div class="math-block">$$ A = \pi (1 \times 10^{-3})^2 = 3.1416 \times 10^{-6} \text{ m}^2 $$</div>
+                            <div class="math-block mt-2">$$ \sigma = \frac{F}{A} = \frac{107.91}{3.1416 \times 10^{-6}} $$</div>
+                            <div class="math-block">$$ \sigma = 34.34 \times 10^6 \text{ Pa} $$</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-lg border-l-4 border-green-500">
+                        <strong class="text-green-400 block mb-3 uppercase text-xs tracking-wider">3. Solve for Extension ($\Delta L$)</strong>
+                        <p class="opacity-90 mb-2">First, find Strain ($\varepsilon$) using $E = \frac{\sigma}{\varepsilon}$ :</p>
+                        <div class="math-block">$$ \varepsilon = \frac{\sigma}{E} = \frac{34.34 \times 10^6}{70 \times 10^9} = 4.906 \times 10^{-4} $$</div>
+                        <p class="opacity-90 mt-4 mb-2">Then, find Extension ($\Delta L$) using $\varepsilon = \frac{\Delta L}{L}$ :</p>
+                        <div class="math-block">$$ \Delta L = \varepsilon \times L = 4.906 \times 10^{-4} \times 2 $$</div>
+                        <div class="math-block text-lg font-bold text-accent-yellow">$$ \Delta L = 9.81 \times 10^{-4} \text{ m} \quad (\text{or } 0.981 \text{ mm}) $$</div>
+                    </div>
+                </div></div></div>
+            </div>
+
+            <!-- Example 2.4 -->
+            <div class="blueprint-card rounded-xl reveal overflow-hidden">
+                <button class="w-full text-left p-6 flex justify-between items-center focus:outline-none hover:bg-black/10 transition-colors group" onclick="toggleSimulasi(this)">
+                    <div>
+                        <h3 class="text-lg md:text-xl font-bold display-font border-l-4 border-accent-yellow pl-4 group-hover:text-accent transition-colors">Example 2.4: Finding Applied Tension</h3>
+                        <span class="text-xs font-light opacity-85 block mt-2 pl-5">Steel piano wire stretched by 0.3cm</span>
+                    </div>
+                    <div class="text-accent transform transition-transform duration-300 icon-arrow ml-4 shrink-0"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div>
+                </button>
+                <div class="toggle-content"><div class="toggle-inner"><div class="p-6 pt-0 border-t border-white/10 mt-2 text-sm text-gray-200">
+                    <p class="mb-4"><strong>Problem:</strong> A 1.6 m long steel piano wire has a diameter of 0.2 cm. How great is the tension (Force) in the wire if it stretches 0.3 cm when tightened? (Assuming Steel $E = 200 \times 10^9 \text{ Pa}$)</p>
+                    
+                    <div class="bg-black/40 p-5 rounded-lg mb-4 border border-white/5">
+                        <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 1: Calculate Area ($A$)</strong>
+                        <p class="opacity-90 mb-1">Convert diameter cm $\rightarrow$ m:</p>
+                        <div class="math-block">$$ d = 0.2 \text{ cm} = 2 \times 10^{-3} \text{ m} \rightarrow r = 1 \times 10^{-3} \text{ m} $$</div>
+                        <div class="math-block mt-2">$$ A = \pi (1 \times 10^{-3})^2 = 3.1416 \times 10^{-6} \text{ m}^2 $$</div>
+                    </div>
+                    
+                    <div class="bg-black/40 p-5 rounded-lg mb-4 border border-white/5">
+                        <strong class="text-accent block mb-3 uppercase text-xs tracking-wider">Step 2: Calculate Strain ($\varepsilon$)</strong>
+                        <p class="opacity-90 mb-1">Convert extension cm $\rightarrow$ m:</p>
+                        <div class="math-block">$$ \Delta L = 0.3 \text{ cm} = 3 \times 10^{-3} \text{ m} $$</div>
+                        <div class="math-block mt-2">$$ \varepsilon = \frac{\Delta L}{L} = \frac{3 \times 10^{-3}}{1.60} = 1.875 \times 10^{-3} $$</div>
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-lg border-l-4 border-green-500">
+                        <strong class="text-green-400 block mb-3 uppercase text-xs tracking-wider">Step 3: Solve Force via Hooke's Law</strong>
+                        <p class="opacity-90 mb-1">Find Stress ($\sigma$) first: $E = \frac{\sigma}{\varepsilon} \rightarrow \sigma = E \times \varepsilon$</p>
+                        <div class="math-block">$$ \sigma = (200 \times 10^9) \times (1.875 \times 10^{-3}) = 3.75 \times 10^8 \text{ Pa} $$</div>
+                        <p class="opacity-90 mt-4 mb-1">Now find Force ($F$): $\sigma = \frac{F}{A} \rightarrow F = \sigma \times A$</p>
+                        <div class="math-block">$$ F = (3.75 \times 10^8) \times (3.1416 \times 10^{-6}) $$</div>
+                        <div class="math-block text-lg font-bold text-accent-yellow">$$ F = 1178.1 \text{ N} \quad (\text{or } 1.18 \text{ kN}) $$</div>
+                    </div>
+                </div></div></div>
+            </div>
+            
+        </div>
+    </section>
+
+    <!-- Tips Praktikal Section -->
+    <section id="tips" class="py-20 px-6 max-w-6xl mx-auto border-t border-dashed border-gray-600">
+        <div class="text-center mb-16 reveal">
+            <span class="text-accent text-sm font-bold tracking-widest uppercase">Student Guide</span>
+            <h2 class="text-3xl md:text-4xl font-bold display-font mt-2 mb-4">Practical Math Tips for Mechanics</h2>
+            <p class="opacity-70 text-sm md:text-base max-w-2xl mx-auto">Avoid the most common traps when solving stress and strain calculations.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 reveal">
+            <div class="blueprint-card p-6 rounded-xl border-t-4 border-t-accent-yellow">
+                <div class="text-3xl mb-4">⚠️</div>
+                <h3 class="text-base font-bold mb-2 display-font">Tip #1: Diameter vs Radius</h3>
+                <p class="text-xs opacity-80 leading-relaxed">Always divide diameter by 2 to get the radius before using $A = \pi r^2$. A very common mistake is plugging diameter directly into the area formula.</p>
+            </div>
+            <div class="blueprint-card p-6 rounded-xl border-t-4 border-t-accent-orange">
+                <div class="text-3xl mb-4">⚖️</div>
+                <h3 class="text-base font-bold mb-2 display-font">Tip #2: Mass vs Weight</h3>
+                <p class="text-xs opacity-80 leading-relaxed">If a problem gives you a suspended "Mass" in kg, you must multiply by gravity ($9.81 m/s^2$) to find the downward Force (Tension) in Newtons.</p>
+            </div>
+            <div class="blueprint-card p-6 rounded-xl border-t-4 border-t-green-500">
+                <div class="text-3xl mb-4">📏</div>
+                <h3 class="text-base font-bold mb-2 display-font">Tip #3: Unit Homogeneity</h3>
+                <p class="text-xs opacity-80 leading-relaxed">Convert ALL measurements (mm, cm) to meters (m) immediately. $1 \text{ mm} = 10^{-3} \text{ m}$ and $1 \text{ cm} = 10^{-2} \text{ m}$. Do this before squaring values!</p>
+            </div>
+            <div class="blueprint-card p-6 rounded-xl border-t-4 border-t-blue-500">
+                <div class="text-3xl mb-4">🧠</div>
+                <h3 class="text-base font-bold mb-2 display-font">Tip #4: Shortcut Formula</h3>
+                <p class="text-xs opacity-80 leading-relaxed">Instead of finding Stress and Strain separately, you can combine them to find extension directly using the unified equation: $\Delta L = \frac{F \cdot L}{E \cdot A}$.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Senarai Semak / Audit Section -->
+    <section id="audit" class="py-20 px-6 bg-black/30">
+        <div class="max-w-4xl mx-auto reveal">
+            <div class="flex flex-col md:flex-row items-center gap-6 mb-10 text-center md:text-left">
+                <div class="text-accent"><svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold display-font mb-2">Pre-Submission Audit Checklist</h2>
+                    <p class="text-sm opacity-70">Verify your calculation steps before submitting your answers. Click to strike through.</p>
+                </div>
+            </div>
+            <div class="blueprint-card p-8 rounded-2xl shadow-xl">
+                <ul class="space-y-4 font-mono text-xs md:text-sm" id="checklist">
+                    <li class="check-item flex items-center gap-4 p-4 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10" onclick="this.classList.toggle('done')">
+                        <div class="w-6 h-6 border-2 border-accent-yellow rounded flex items-center justify-center shrink-0"></div>
+                        <span>Did I convert the wire diameter (mm) to radius (m) successfully?</span>
+                    </li>
+                    <li class="check-item flex items-center gap-4 p-4 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10" onclick="this.classList.toggle('done')">
+                        <div class="w-6 h-6 border-2 border-accent-yellow rounded flex items-center justify-center shrink-0"></div>
+                        <span>Is the Area computed in square meters ($m^2$)?</span>
+                    </li>
+                    <li class="check-item flex items-center gap-4 p-4 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10" onclick="this.classList.toggle('done')">
+                        <div class="w-6 h-6 border-2 border-accent-yellow rounded flex items-center justify-center shrink-0"></div>
+                        <span>Did I remember to convert a suspended mass (kg) into Force (Newtons)?</span>
+                    </li>
+                    <li class="check-item flex items-center gap-4 p-4 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10" onclick="this.classList.toggle('done')">
+                        <div class="w-6 h-6 border-2 border-accent-yellow rounded flex items-center justify-center shrink-0"></div>
+                        <span>Is my calculated Strain ($\varepsilon$) value a dimensionless decimal with NO units?</span>
+                    </li>
+                    <li class="check-item flex items-center gap-4 p-4 hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10" onclick="this.classList.toggle('done')">
+                        <div class="w-6 h-6 border-2 border-accent-yellow rounded flex items-center justify-center shrink-0"></div>
+                        <span>Is my final Stress ($\sigma$) or Young's Modulus ($E$) labeled correctly with Pascal (Pa) or $N/m^2$?</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Deformation Lab -->
+    <section id="interactive-lab" class="py-20 px-6 bg-[rgba(10,35,66,0.95)] border-y-4 border-accent-yellow relative overflow-hidden">
+        <div class="absolute inset-0 opacity-5 pointer-events-none" style="background-image: linear-gradient(var(--accent-yellow) 1px, transparent 1px), linear-gradient(90deg, var(--accent-yellow) 1px, transparent 1px); background-size: 50px 50px;"></div>
+        <div class="max-w-5xl mx-auto relative z-10 reveal">
+            <div class="text-center mb-12">
+                <span class="inline-flex items-center gap-2 bg-accent/20 text-accent px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest mb-6"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg> Hooke's Law Calculator</span>
+                <h2 class="text-3xl md:text-5xl font-bold display-font mb-4">Interactive Deformation Lab</h2>
+                <p class="opacity-80 font-light max-w-2xl mx-auto text-sm md:text-base">
+                    Input your parameters below to simulate wire deformation and automatically generate step-by-step LaTeX calculations.
+                </p>
+            </div>
+
+            <div class="blueprint-card p-6 md:p-10 rounded-2xl shadow-2xl border-2 border-accent-yellow bg-black/40 backdrop-blur-xl">
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div>
+                        <label for="labMaterial" class="block text-xs uppercase tracking-widest font-bold opacity-70 mb-3 text-white">Material ($E$)</label>
+                        <select id="labMaterial" class="w-full bg-[var(--bg-blueprint)] border border-[var(--border-color)] text-[var(--text-main)] px-4 py-3.5 rounded-lg outline-none focus:border-[var(--accent-yellow)] transition-colors font-mono text-sm">
+                            <option value="200e9">Steel (200 x 10⁹ Pa)</option>
+                            <option value="170e9">Iron (170 x 10⁹ Pa)</option>
+                            <option value="120e9">Brass (120 x 10⁹ Pa)</option>
+                            <option value="70e9">Aluminium (70 x 10⁹ Pa)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="labMass" class="block text-xs uppercase tracking-widest font-bold opacity-70 mb-3 text-white">Suspended Mass ($m$) in kg</label>
+                        <input type="number" id="labMass" value="11" placeholder="e.g., 11" class="w-full bg-[var(--bg-blueprint)] border border-[var(--border-color)] text-[var(--text-main)] px-4 py-3.5 rounded-lg outline-none focus:border-[var(--accent-yellow)] transition-colors font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="labLength" class="block text-xs uppercase tracking-widest font-bold opacity-70 mb-3 text-white">Length ($L$) in m</label>
+                        <input type="number" step="0.1" id="labLength" value="2.0" placeholder="e.g., 2.0" class="w-full bg-[var(--bg-blueprint)] border border-[var(--border-color)] text-[var(--text-main)] px-4 py-3.5 rounded-lg outline-none focus:border-[var(--accent-yellow)] transition-colors font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="labDiameter" class="block text-xs uppercase tracking-widest font-bold opacity-70 mb-3 text-white">Diameter ($d$) in mm</label>
+                        <input type="number" step="0.1" id="labDiameter" value="2.0" placeholder="e.g., 2.0" class="w-full bg-[var(--bg-blueprint)] border border-[var(--border-color)] text-[var(--text-main)] px-4 py-3.5 rounded-lg outline-none focus:border-[var(--accent-yellow)] transition-colors font-mono text-sm">
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button onclick="calculateDeformation()" class="bg-accent text-black hover:bg-white px-10 py-4 rounded-full font-bold uppercase tracking-widest transition-all transform hover:scale-105 flex items-center justify-center mx-auto gap-2 w-full md:w-auto text-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg> 
+                        Run Calculation
+                    </button>
+                </div>
+
+                <div id="calcLoading" class="hidden mt-8 flex flex-col items-center justify-center py-6"><div class="loader mb-4"></div><p class="text-accent text-xs font-mono animate-pulse">Computing mechanics...</p></div>
+
+                <div id="calcOutput" class="hidden mt-10 border-t border-dashed border-white/20 pt-8">
+                    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+                        <h3 class="text-xl font-bold display-font text-white">Calculation Breakdown</h3>
+                        <button onclick="copyOutput()" id="copyBtn" class="text-xs bg-black/40 hover:bg-white/20 px-4 py-2.5 rounded-lg border border-white/10 flex items-center gap-2 font-bold text-white shadow-sm"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg> Copy Results</button>
+                    </div>
+                    <div id="calcOutputContent" class="p-6 rounded-xl text-left overflow-x-auto bg-[var(--card-bg)] text-[var(--text-main)] border border-[var(--border-color)] text-sm leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rujukan Section -->
+    <section id="rujukan" class="py-16 px-6 max-w-5xl mx-auto border-t border-dashed border-white/10 mt-12 reveal">
+        <h3 class="text-xl font-bold display-font mb-6 text-accent uppercase tracking-widest">Module Bibliography</h3>
+        <div class="space-y-4 text-xs md:text-sm font-light opacity-80 leading-relaxed">
+            <p><strong class="text-[var(--text-main)]">[1]</strong> DCV30253 SOLID MECHANICS (Unit 2.0: Stress and Strain). Diploma in Construction Engineering Technology, KKTM Sri Gading.</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-16 px-6 text-center border-t border-white/10 mt-8 bg-black/50 reveal">
+        <h2 class="text-2xl md:text-3xl font-bold display-font mb-6 leading-tight max-w-3xl mx-auto">
+            "Deformation is inevitable,<br><span class="text-accent italic">but mastering stress ensures resilience.</span>"
+        </h2>
+        <div class="mt-12 text-[10px] uppercase tracking-[0.4em] opacity-50 font-bold">Solid Mechanics Technical Playbook © 2026</div>
+    </footer>
+
+    <script>
+        // Scroll Progress Bar
+        window.onscroll = function() {
+            var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            document.getElementById("myBar").style.width = ((winScroll / height) * 100) + "%";
+        };
+
+        function toggleTheme() { document.body.classList.toggle('light-mode'); }
+
+        // Drag & Drop
+        document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll('.draggable-bubble').forEach(el => makeDraggable(el, null, true));
+            loadNotes();
+        });
+
+        function makeDraggable(elmnt, handle, isBubble = false) {
+            var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            var dragZone = handle || elmnt;
+            dragZone.onmousedown = dragMouseDown;
+            dragZone.ontouchstart = dragMouseDown;
+
+            function dragMouseDown(e) {
+                if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.isContentEditable) return;
+                e = e || window.event;
+                pos3 = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                pos4 = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                document.onmouseup = closeDragElement;
+                document.ontouchend = closeDragElement;
+                document.onmousemove = elementDrag;
+                document.ontouchmove = elementDrag;
+                elmnt.style.transition = 'none';
+                elmnt.style.zIndex = "1000";
+            }
+            function elementDrag(e) {
+                e = e || window.event;
+                if(e.type === 'touchmove') e.preventDefault(); 
+                var clientX = e.clientX || (e.touches ? e.touches[0].clientX : pos3);
+                var clientY = e.clientY || (e.touches ? e.touches[0].clientY : pos4);
+                pos1 = pos3 - clientX; pos2 = pos4 - clientY; pos3 = clientX; pos4 = clientY;
+                elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+                elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+                elmnt.style.right = 'auto'; elmnt.style.bottom = 'auto'; 
+            }
+            function closeDragElement() {
+                document.onmouseup = null; document.onmousemove = null; document.ontouchend = null; document.ontouchmove = null;
+                elmnt.style.zIndex = isBubble ? "90" : "300";
+                if (!isBubble) saveNotes();
+            }
+        }
+
+        // === STICKY NOTES SYSTEM === //
+        let stickyCount = 0;
+        const pastelColors = ['#fef08a', '#fbcfe8', '#bfdbfe', '#bbf7d0', '#f3e8ff', '#ffedd5'];
+        
+        function loadNotes() {
+            const savedNotes = JSON.parse(localStorage.getItem('solid_mechanics_notes_en')) || [];
+            savedNotes.forEach(noteData => createNoteElement(noteData));
+            stickyCount = savedNotes.length;
+        }
+
+        function saveNotes() {
+            const notes = document.querySelectorAll('.sticky-note');
+            const notesData = [];
+            notes.forEach(note => {
+                notesData.push({
+                    id: note.dataset.id, 
+                    top: note.style.top, 
+                    left: note.style.left,
+                    transform: note.style.transform, 
+                    backgroundColor: note.style.backgroundColor,
+                    content: note.querySelector('.sticky-note-content').innerHTML,
+                    isFixed: note.style.position === 'fixed'
+                });
+            });
+            localStorage.setItem('solid_mechanics_notes_en', JSON.stringify(notesData));
+        }
+
+        function spawnStickyNote() {
+            stickyCount++;
+            const noteData = {
+                id: 'note_' + Date.now(),
+                backgroundColor: pastelColors[Math.floor(Math.random() * pastelColors.length)],
+                transform: `rotate(${(Math.random() * 6) - 3}deg)`,
+                top: (window.scrollY + (window.innerHeight / 3) + (stickyCount * 20 % 100)) + 'px',
+                left: Math.max(50, (window.innerWidth / 2) - 100 + (stickyCount * 20 % 100)) + 'px',
+                content: 'Calculation notes... 📝',
+                isFixed: false 
+            };
+            createNoteElement(noteData);
+            saveNotes();
+        }
+
+        function createNoteElement(data) {
+            const note = document.createElement('div');
+            note.className = 'sticky-note';
+            note.dataset.id = data.id;
+            note.style.backgroundColor = data.backgroundColor;
+            note.style.top = data.top; 
+            note.style.left = data.left; 
+            note.style.transform = data.transform;
+            note.style.position = data.isFixed ? 'fixed' : 'absolute';
+            
+            note.innerHTML = `
+                <div class="sticky-note-header" title="Drag here">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 opacity-50 pointer-events-none text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                        <button onclick="togglePinNote(this)" class="text-gray-800 hover:text-black focus:outline-none" title="Pin Note">
+                            <span class="text-xs" style="opacity: ${data.isFixed ? '0.4' : '1'};">📌</span>
+                        </button>
+                    </div>
+                    <button class="text-gray-600 hover:text-red-500 font-bold focus:outline-none text-base" onclick="deleteNote(this)">✕</button>
+                </div>
+                <div class="sticky-note-content" contenteditable="true" spellcheck="false" style="color:#000;">${data.content}</div>
+            `;
+            
+            document.body.appendChild(note);
+            
+            const contentBox = note.querySelector('.sticky-note-content');
+            contentBox.addEventListener('input', saveNotes);
+            contentBox.addEventListener('blur', saveNotes);
+
+            makeDraggable(note, note.querySelector('.sticky-note-header'), false);
+        }
+
+        function togglePinNote(btn) {
+            const note = btn.closest('.sticky-note');
+            const pinIcon = btn.querySelector('span');
+            const rect = note.getBoundingClientRect();
+            
+            if (note.style.position === 'absolute') {
+                note.style.position = 'fixed';
+                note.style.top = rect.top + 'px';
+                pinIcon.style.opacity = '0.4';
+            } else {
+                note.style.position = 'absolute';
+                note.style.top = (rect.top + window.scrollY) + 'px';
+                pinIcon.style.opacity = '1';
+            }
+            saveNotes();
+        }
+
+        function deleteNote(btnElement) {
+            btnElement.closest('.sticky-note').remove();
+            saveNotes();
+        }
+
+        // Quiz Logic
+        function handleQuiz(quizId, isCorrect, explanationText, btnElement) {
+            const feedbackDiv = document.getElementById(quizId + '-feedback');
+            const titleSpan = document.getElementById(quizId + '-title');
+            const descSpan = document.getElementById(quizId + '-desc');
+
+            btnElement.parentElement.querySelectorAll('button').forEach(btn => btn.classList.remove('selected', 'text-accent-yellow', 'border-accent-yellow'));
+            btnElement.classList.add('selected', 'text-accent-yellow', 'border-accent-yellow');
+
+            feedbackDiv.classList.remove('hidden');
+            descSpan.innerHTML = explanationText;
+            
+            if (window.MathJax) MathJax.typesetPromise([descSpan]);
+
+            if (isCorrect) {
+                feedbackDiv.className = 'quiz-answer mt-6 p-6 rounded-xl text-sm neumorphic-inset border-l-4 border-green-500';
+                titleSpan.innerHTML = '<span class="text-green-500 font-bold text-base block mb-2">Excellent! 🎉</span>';
+            } else {
+                feedbackDiv.className = 'quiz-answer mt-6 p-6 rounded-xl text-sm neumorphic-inset border-l-4 border-red-500';
+                titleSpan.innerHTML = '<span class="text-red-500 font-bold text-base block mb-2">Not Quite Right 💡</span>';
+            }
+        }
+
+        function toggleSimulasi(btn) {
+            const content = btn.nextElementSibling;
+            const icon = btn.querySelector('.icon-arrow');
+            content.classList.toggle('is-open');
+            content.classList.contains('is-open') ? icon.classList.add('rotate-180') : icon.classList.remove('rotate-180');
+        }
+
+        // Chatbot FAQ Logic
+        const chatWidget = document.getElementById('chatWidget');
+        const chatBody = document.getElementById('chatBody');
+        const faqData = {
+            'q1': { 
+                q: "What is the Elastic Limit?", 
+                a: "The elastic limit is the maximum stress that can be applied to a body without causing a permanent deformation. If the stress stays below this limit, the material exhibits elastic behavior and returns to its original size/shape when stress is removed." 
+            },
+            'q2': { 
+                q: "What does Young's Modulus represent?", 
+                a: "Young's Modulus (E) is a constant that measures the stiffness of an elastic material. It is defined as the ratio of stress to strain (E = \\(\\sigma / \\varepsilon\\)). Higher values mean stiffer materials that require more force to stretch." 
+            },
+            'q3': { 
+                q: "Why does strain have no units?", 
+                a: "Strain is defined as the extension divided by the original length (\\(\\Delta L / L\\)). Since both extension and length are measured in meters (m), the units cancel out, leaving a dimensionless number." 
+            },
+            'q4': { 
+                q: "How do I convert diameter to area?", 
+                a: "First, convert diameter from mm to meters (divide by 1000). Then, divide the diameter by 2 to get the radius (r). Finally, use the area formula \\(A = \\pi r^2\\) to calculate the cross-sectional area in \\(m^2\\)." 
+            }
+        };
+
+        function toggleChat() { chatWidget.classList.toggle('active'); }
+        function askFaq(id) {
+            appendMessage(faqData[id].q, 'user');
+            document.getElementById('chatOptions').style.display = 'none';
+            setTimeout(() => {
+                appendMessage(faqData[id].a, 'bot');
+                document.getElementById('chatOptions').style.display = 'flex'; 
+                if (window.MathJax) {
+                    MathJax.typesetPromise([chatBody]);
+                }
+            }, 600);
+        }
+        function appendMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `chat-msg ${sender === 'user' ? 'user-msg' : 'bot-msg'}`;
+            msgDiv.innerHTML = text;
+            chatBody.appendChild(msgDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function downloadApp() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const downloadLink = document.createElement('a');
+            downloadLink.href = URL.createObjectURL(blob);
+            downloadLink.download = 'Playbook_Solid_Mechanics.html';
+            document.body.appendChild(downloadLink); 
+            downloadLink.click(); 
+            document.body.removeChild(downloadLink); 
+            URL.revokeObjectURL(downloadLink.href);
+            alert('Offline application is downloading along with your sticky notes!');
+        }
+
+        // === Hooke's Law Calculator Logic (LaTeX Enabled) === //
+        function calculateDeformation() {
+            const E_val = parseFloat(document.getElementById('labMaterial').value);
+            const mass = parseFloat(document.getElementById('labMass').value);
+            const L0 = parseFloat(document.getElementById('labLength').value);
+            const d_mm = parseFloat(document.getElementById('labDiameter').value);
+
+            if (isNaN(mass) || isNaN(L0) || isNaN(d_mm)) { alert('Please enter valid numbers.'); return; }
+
+            document.getElementById('calcOutput').classList.add('hidden');
+            document.getElementById('calcLoading').classList.remove('hidden');
+
+            setTimeout(() => {
+                // Physics Calculations
+                const g = 9.81;
+                const F = mass * g;
+                
+                const d_m = d_mm * 1e-3;
+                const r_m = d_m / 2;
+                const A = Math.PI * Math.pow(r_m, 2);
+                
+                const stress = F / A;
+                const strain = stress / E_val;
+                const delta_L = strain * L0;
+                const delta_L_mm = delta_L * 1000;
+                
+                let materialName = document.getElementById('labMaterial').options[document.getElementById('labMaterial').selectedIndex].text;
+
+                let cleanHtml = `
+                    <h3 class="font-bold text-accent mb-2 uppercase tracking-wide text-xs">📌 1. Parameters Setup</h3>
+                    <ul class="list-disc pl-5 opacity-90 mb-6 space-y-2">
+                        <li><strong>Material:</strong> ${materialName}</li>
+                        <li><strong>Applied Force ($F$):</strong> $m \\times g = ${mass} \\times 9.81 = ${F.toFixed(2)} \\text{ N}$</li>
+                        <li><strong>Radius ($r$):</strong> $d / 2 = (${d_mm} \\times 10^{-3}) / 2 = ${r_m.toExponential(2)} \\text{ m}$</li>
+                        <li><strong>Length ($L$):</strong> $${L0} \\text{ m}$</li>
+                    </ul>
+
+                    <h3 class="font-bold text-accent mb-2 uppercase tracking-wide text-xs">📋 2. Cross-Sectional Area ($A$)</h3>
+                    <div style="border-left: 3px solid var(--accent-orange); padding-left: 1rem; margin-bottom: 1.5rem;" class="bg-black/20 p-4 rounded-r-lg">
+                        <p class="math-block">$$ A = \\pi r^2 $$</p>
+                        <p class="math-block">$$ A = \\pi (${r_m.toExponential(2)})^2 $$</p>
+                        <p class="math-block text-accent-yellow font-bold">$$ A = ${A.toExponential(4)} \\text{ m}^2 $$</p>
+                    </div>
+
+                    <h3 class="font-bold text-accent mb-2 uppercase tracking-wide text-xs">📋 3. Stress Calculation ($\\sigma$)</h3>
+                    <div style="border-left: 3px solid var(--accent-orange); padding-left: 1rem; margin-bottom: 1.5rem;" class="bg-black/20 p-4 rounded-r-lg">
+                        <p class="math-block">$$ \\sigma = \\frac{F}{A} $$</p>
+                        <p class="math-block">$$ \\sigma = \\frac{${F.toFixed(2)}}{${A.toExponential(4)}} $$</p>
+                        <p class="math-block text-accent-yellow font-bold">$$ \\sigma = ${stress.toExponential(4)} \\text{ Pa} $$</p>
+                    </div>
+
+                    <h3 class="font-bold text-accent mb-2 uppercase tracking-wide text-xs">📋 4. Strain Calculation ($\\varepsilon$)</h3>
+                    <div style="border-left: 3px solid var(--accent-orange); padding-left: 1rem; margin-bottom: 1.5rem;" class="bg-black/20 p-4 rounded-r-lg">
+                        <p class="math-block">$$ \\varepsilon = \\frac{\\sigma}{E} $$</p>
+                        <p class="math-block">$$ \\varepsilon = \\frac{${stress.toExponential(4)}}{${E_val.toExponential(2)}} $$</p>
+                        <p class="math-block text-accent-yellow font-bold">$$ \\varepsilon = ${strain.toExponential(4)} \\quad (\\text{dimensionless}) $$</p>
+                    </div>
+
+                    <h3 class="font-bold text-accent mb-2 uppercase tracking-wide text-xs">📋 5. Final Extension ($\\Delta L$)</h3>
+                    <div style="border-left: 4px solid #10b981; padding-left: 1rem; margin-bottom: 1rem;" class="bg-black/20 p-4 rounded-r-lg">
+                        <p class="math-block">$$ \\Delta L = \\varepsilon \\times L $$</p>
+                        <p class="math-block">$$ \\Delta L = ${strain.toExponential(4)} \\times ${L0} $$</p>
+                        <p class="math-block text-green-400 font-bold text-lg">$$ \\Delta L = ${delta_L.toExponential(4)} \\text{ m} $$</p>
+                        <div class="mt-4 inline-block bg-white/10 px-4 py-2 rounded font-bold text-white text-sm">
+                            Total Stretch: <span class="text-accent-yellow">${delta_L_mm.toFixed(4)} mm</span>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('calcOutputContent').innerHTML = cleanHtml;
+                document.getElementById('calcLoading').classList.add('hidden');
+                document.getElementById('calcOutput').classList.remove('hidden');
+
+                // Trigger MathJax to typeset the newly injected LaTeX
+                if (window.MathJax) {
+                    MathJax.typesetPromise([document.getElementById('calcOutputContent')]).catch(function (err) {
+                        console.log(err.message);
+                    });
+                }
+            }, 800);
+        }
+
+        function copyOutput() {
+            const content = document.getElementById('calcOutputContent').innerText;
+            if (!content.trim()) return;
+            const temp = document.createElement('textarea'); temp.value = content; document.body.appendChild(temp); temp.select(); document.execCommand('copy'); document.body.removeChild(temp);
+            const btn = document.getElementById('copyBtn'); const ori = btn.innerHTML;
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg><span>Copied!</span>`;
+            setTimeout(() => { btn.innerHTML = ori; }, 2500);
+        }
+        
+        // Reveal elements on scroll
+        const observerOptions = { threshold: 0.15 };
+        const observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('active'); }}); }, observerOptions);
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
